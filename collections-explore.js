@@ -13,3 +13,22 @@ document.getElementById('collection').before(discovery);
 const discoveryCss = document.createElement('style');
 discoveryCss.textContent = `.discovery{padding-top:76px;padding-bottom:38px}.discovery-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}.discovery-card{border:1px solid #e4e0ef;background:#fff;border-radius:20px;overflow:hidden}.discovery-card summary{min-height:230px;cursor:pointer;list-style:none;padding:26px;display:flex;flex-direction:column;gap:12px}.discovery-card summary::-webkit-details-marker{display:none}.discovery-number{font-size:11px;letter-spacing:.12em;font-weight:800;color:#7028eb}.discovery-card summary strong{font-size:27px;line-height:1.1;letter-spacing:-.03em}.discovery-card summary span:not(.discovery-number){font-size:14px;line-height:1.5;color:#53566a}.discovery-card summary b{margin-top:auto;color:#7028eb;font-size:14px}.discovery-card[open] summary{min-height:0}.discovery-list{padding:0 26px 24px}.discovery-list a{display:block;color:#181c2d;text-decoration:none;padding:12px 0;border-top:1px solid #eeecf3}.discovery-list a:hover{color:#7028eb}.discovery-list small{display:block;font-size:12px;color:#686b7c}.discovery-list p,.discovery-note{font-size:12px;line-height:1.5;color:#696b7b}.discovery-note{margin-top:20px}@media(max-width:750px){.discovery-grid{grid-template-columns:1fr}.discovery-card summary{min-height:165px}.discovery{padding-top:60px;padding-bottom:20px}}`;
 document.head.appendChild(discoveryCss);
+// Photographs are linked to their Wikimedia Commons file pages for full attribution.
+const discoveryPhotos = {
+ 'Байкал': ['https://upload.wikimedia.org/wikipedia/commons/1/1f/%D0%97%D0%B8%D0%BC%D0%B0_%D0%BD%D0%B0_%D0%91%D0%B0%D0%B9%D0%BA%D0%B0%D0%BB%D0%B5.jpg','https://commons.wikimedia.org/wiki/File:%D0%97%D0%B8%D0%BC%D0%B0_%D0%BD%D0%B0_%D0%91%D0%B0%D0%B9%D0%BA%D0%B0%D0%BB%D0%B5.jpg','Herda · CC BY-SA 3.0'],
+ 'Телецкое озеро': ['https://upload.wikimedia.org/wikipedia/commons/5/5c/Teletskoye_lake._Dawn_in_the_village_of_Artybash_at_the_source_of_the_Biya.jpg','https://commons.wikimedia.org/wiki/File:Teletskoye_lake._Dawn_in_the_village_of_Artybash_at_the_source_of_the_Biya.jpg','Александр Байдуков · CC BY-SA 4.0'],
+ 'Голубые озёра': ['https://upload.wikimedia.org/wikipedia/commons/1/1c/Kazan_Blue_Lakes_%2851968606438%29.jpg','https://commons.wikimedia.org/wiki/File:Kazan_Blue_Lakes_(51968606438).jpg','Alexander Annenkov · CC BY 2.0'],
+ 'Кивач': ['https://upload.wikimedia.org/wikipedia/commons/5/57/Kivach_Waterfall.jpg','https://commons.wikimedia.org/wiki/File:Kivach_Waterfall.jpg','Александр Байдуков · CC BY-SA 4.0'],
+ 'Корбу': ['https://upload.wikimedia.org/wikipedia/commons/0/0d/The_Korbu_Waterfall.jpg','https://commons.wikimedia.org/wiki/File:The_Korbu_Waterfall.jpg','Александр Байдуков · CC BY-SA 4.0']
+};
+for (const link of discovery.querySelectorAll('.discovery-list > a')) {
+ const photo = discoveryPhotos[link.querySelector('strong').textContent];
+ if (!photo) continue;
+ const frame=document.createElement('span');frame.className='discovery-photo';
+ const image=document.createElement('img');image.src=photo[0];image.alt='';image.loading='lazy';
+ frame.appendChild(image);link.prepend(frame);
+ const credit=document.createElement('a');credit.className='discovery-credit';credit.href=photo[1];credit.target='_blank';credit.rel='noopener';credit.textContent='Фото: '+photo[2]+' ↗';link.after(credit);
+}
+const discoveryPhotoStyle=document.createElement('style');
+discoveryPhotoStyle.textContent=`.discovery-photo{display:block;width:100%;height:160px;background:#e8e7ed;border-radius:12px;overflow:hidden;margin-bottom:12px}.discovery-photo img{width:100%;height:100%;display:block;object-fit:contain}.discovery-list a.discovery-credit{font-size:11px;color:#686b7c;padding:0 0 12px;border:0;text-decoration:underline}@media(max-width:750px){.discovery-photo{height:200px}}`;
+document.head.appendChild(discoveryPhotoStyle);
