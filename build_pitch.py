@@ -7,7 +7,7 @@ from reportlab.lib.utils import ImageReader
 pdfmetrics.registerFont(TTFont('V', '/System/Library/Fonts/Supplemental/Verdana.ttf'))
 pdfmetrics.registerFont(TTFont('VB', '/System/Library/Fonts/Supplemental/Verdana Bold.ttf'))
 W, H = 960, 540
-c = canvas.Canvas('presentation-v2.pdf', pagesize=(W, H))
+c = canvas.Canvas('presentation.pdf', pagesize=(W, H))
 navy, violet, pale, ink, gold = map(HexColor, ['#151127', '#745CF2', '#EEEDFF', '#1D1D1D', '#FFD184'])
 
 def bg(color):
@@ -37,15 +37,17 @@ for i, (a,b) in enumerate([('МАЯКИ','свет у моря'),('ВОДОПА�
 line('12 мест в демонстрационной подборке', 58, 129, 18, pale)
 footer(3, True); nextslide()
 bg(navy); line('От маяка — к поездке',56,435,39,pale,True)
-for i, (title, body) in enumerate([('1  До города','Билет до Владивостока'),('2  К маяку','Последний участок и погода'),('3  Остаться','Отель или аренда авто')]):
-    x=56+i*290; c.setStrokeColor(gold); c.line(x,337,x+260,337); c.setFillColor(gold); c.circle(x+8,337,5,fill=1,stroke=0)
-    line(title,x,288,21,pale,True); line(body,x,248,14,pale)
-line('Пример маршрута; доступность и зимние условия нужно уточнить',56,147,15,pale)
+c.drawImage('presentation-map.jpg', 665, 72, width=190, height=411, preserveAspectRatio=True, anchor='c', mask='auto')
+line('Выбери место на карте',56,344,22,pale,True)
+line('Открой поиск вариантов Туту',56,292,22,pale,True)
+line('Для рейса в Кневичи: путь 2ГИС',56,240,18,pale)
+line('к маяку и обратно в аэропорт',56,213,18,pale)
+line('Пересадки и погодные условия требуют проверки',56,132,14,gold)
 footer(4, True); nextslide()
 bg(pale); line('После поездки загорается огонёк',56,425,35,ink,True)
-c.drawImage('map-demo.png',56,145,width=470,height=230,preserveAspectRatio=True,anchor='c',mask='auto')
-line('Отметка на карте',570,302,22,ink,True); line('Фото в паспорте',570,254,22,ink,True)
-line('Отметка хранится в браузере;',570,196,14,ink); line('фото — до обновления страницы',570,174,14,ink)
+c.drawImage('presentation-light.jpg',112,75,width=140,height=302,preserveAspectRatio=True,anchor='c',mask='auto')
+line('Огонёк на карте',400,302,22,ink,True); line('Фото в паспорте',400,254,22,ink,True)
+line('Отметка хранится в браузере;',400,196,14,ink); line('фото — до обновления страницы',400,174,14,ink)
 footer(5); nextslide()
 bg(violet); line('Что проверим с путешественниками',56,418,34,pale,True)
 line('Переходят ли от места',56,310,25,pale,True); line('к поиску билетов и жилья?',56,272,25,pale,True)

@@ -10,8 +10,11 @@ function validate(body) {
 function tagged(raw) {
   try { const u=new URL(raw); if (u.protocol!=='https:' || !(u.hostname==='tutu.ru'||u.hostname.endsWith('.tutu.ru'))) return null; const tags=[]; if(!u.searchParams.has('utm_source'))tags.push('utm_source=zazhgi-kartu'); if(!u.searchParams.has('utm_medium'))tags.push('utm_medium=mcp'); const [base,...fragment]=raw.split('#'); return base+(tags.length?(base.includes('?')?'&':'?')+tags.join('&'):'')+(fragment.length?'#'+fragment.join('#'):''); } catch { return null; }
 }
-function normalize(data) {
+function normalize(data, requested) {
   if (data.meta?.geo?.origin || data.meta?.geo?.destination) throw new Error('Уточни город и регион: Туту не смог однозначно определить направление.');
+  const city = value => String(value || '').split(',')[0].trim().toLocaleLowerCase('ru-RU').replaceAll('ё','е').replace(/\s+/g,' ');
+  if (requested && (!city(data.meta?.from?.name) || city(data.meta.from.name) !== city(requested.origin))) throw new Error('Уточни город отправления: найденный город не совпал с запросом.');
+  if (requested && city(data.meta?.to?.name) !== city(requested.destination)) throw new Error('Уточни город назначения: найденный город не совпал с запросом.');
   return {from:data.meta?.from, to:data.meta?.to, unavailable:data.meta?.unavailable || [], geo:data.meta?.geo, offers:(data.variants || []).map(v=>({transport:v.transport, price:v.price, departure:v.departure_at, arrival:v.arrival_at, from:v.legs?.[0]?.from, to:v.legs?.[0]?.to, url:tagged(v.search_results_url), segments:v.segments_count})).filter(v=>v.url)};
 }
 function connectLocal(first,trains,mode) {
@@ -34,7 +37,7 @@ async function handler(req,res) {
   let args; try { args=validate(req.body); } catch(e) { return res.status(400).json({error:e.message}); }
   try {
     const data=await mcp('search_multitransport',args);
-    const result=normalize(data);
+    const result=normalize(data,args);
     if(['osi','kiv'].includes(req.body.place) && result.offers.length){
       const isTrain=req.body.place==='osi';
       const dates=[...new Set(result.offers.flatMap(o=>{const ms=Date.parse(o.arrival||'');if(!Number.isFinite(ms))return [];return [0,1].map(d=>new Date(ms+d*86400000).toLocaleDateString('en-CA',{timeZone:'Europe/Moscow'}));}))];

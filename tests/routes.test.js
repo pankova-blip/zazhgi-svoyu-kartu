@@ -30,3 +30,11 @@ test('connects only later trains with a conservative transfer window', () => {
   assert.equal(connected[0].buffer_minutes,135);
   assert.deepEqual(connectTrains({...first,arrival:null},trains),[]);
 });
+
+test('rejects a resolved origin that does not match the requested city', () => {
+  assert.throws(() => normalize({meta:{from:{name:'Новый Уренгой'},to:{name:'Владивосток'}},variants:[]}, {origin:'Москва, Московская область',destination:'Владивосток'}), /город отправления/i);
+});
+test('accepts a matching origin with a region qualifier', () => {
+  const result=normalize({meta:{from:{name:'Москва'},to:{name:'Владивосток'}},variants:[]}, {origin:'Москва, Московская область',destination:'Владивосток'});
+  assert.equal(result.from.name,'Москва');
+});
