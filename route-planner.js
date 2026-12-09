@@ -11,14 +11,16 @@ const fmt=value=>{if(!value)return 'время не указано';const m=Stri
 function showConnections(card, offer) {
   if (!Array.isArray(offer.connections)) return;
   const section=el('div',''); section.className='planner-connection';
-  section.append(el('strong','Далее — электричка до Ладожского Озера'));
-  if(!offer.connections.length) section.append(el('p',offer.connections_incomplete?'Расписание получено не полностью — подходящую стыковку подтвердить не удалось.':'В проверенном расписании на ближайшие сутки подходящая электричка не найдена.'));
+  const isBus=offer.connections_kind==='bus';
+  section.append(el('strong',isBus?'Далее — автобус до Сопохи':'Далее — электричка до Ладожского Озера'));
+  if(!offer.connections.length) section.append(el('p',offer.connections_incomplete?'Расписание получено не полностью — подходящую стыковку подтвердить не удалось.':(isBus?'В проверенном расписании на ближайшие сутки подходящий автобус не найден.':'В проверенном расписании на ближайшие сутки подходящая электричка не найдена.')));
   for(const train of offer.connections){
-    section.append(el('p',`${train.from} → ${train.to}: ${fmt(train.departure)} → ${fmt(train.arrival)}`));
-    section.append(el('small',`Между прибытием и отправлением ${Math.floor(train.buffer_minutes/60)} ч ${train.buffer_minutes%60} мин. Минимальный запас ${train.minimum/60} ч — оценка, время между вокзалами не проверено.`));
-    const link=el('a','Расписание электричек на Туту ↗');link.href=train.url;link.target='_blank';link.rel='noopener';section.append(link);
+    section.append(el('p',`${train.from} → ${train.to}: ${fmt(train.departure)} → ${fmt(train.arrival)}${isBus&&train.price?.amount!=null?' · от '+train.price.amount+' '+train.price.currency:''}`));
+    section.append(el('small',`Между прибытием и отправлением ${Math.floor(train.buffer_minutes/60)} ч ${train.buffer_minutes%60} мин. Минимальный запас ${train.minimum/60} ч — оценка, время переезда к остановке не проверено.`));
+    const link=el('a',isBus?'Общее расписание автобусов — выбери дату ↗':'Расписание электричек на Туту ↗');link.href=isBus?'https://bus.tutu.ru/raspisanie/gorod_Petrozavodsk/gorod_Sopoha_1329166/':train.url;link.target='_blank';link.rel='noopener';section.append(link);
   }
   if(offer.connections_incomplete && offer.connections.length) section.append(el('small','Расписание получено не полностью: другие варианты могли не попасть в результат.'));
+  if(isBus) section.append(el('p','От Сопохи до входа в заповедник ещё около 8 км. Заранее организуй безопасный транспорт и проверь условия; пеший маршрут, освещение и обратная дорога не рассчитаны.'));
   card.append(section);
 }
 form.addEventListener('submit',async e=>{e.preventDefault();const button=form.querySelector('button');const place=places[form.elements.place.value];button.disabled=true;output.replaceChildren(el('p','Ищем варианты на Туту…'));

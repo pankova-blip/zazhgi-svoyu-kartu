@@ -1,9 +1,16 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-const {validate, normalize, connectTrains} = require('../api/route.js');
+const {validate, normalize, connectTrains, connectBuses} = require('../api/route.js');
 test('rejects unknown destinations and malformed dates', () => {
   assert.throws(() => validate({origin:'Москва', place:'other', date:'2026-12-24'}));
   assert.throws(() => validate({origin:'Москва', place:'kiv', date:'wrong'}));
+});
+test('matches a bus only after arrival and required transfer time', () => {
+  const first={transport:'railway',arrival:'2026-12-25T10:00:00+03:00'};
+  const buses=[{departure_at:'2026-12-25T11:00:00+03:00',arrival_at:'2026-12-25T12:10:00+03:00',legs:[{from:'Автовокзал',to:'ост. Сопоха'}],price:{amount:480,currency:'RUB'},search_results_url:'https://bus.tutu.ru/example'}, {departure_at:'2026-12-25T12:15:00+03:00',arrival_at:'2026-12-25T13:20:00+03:00',legs:[{from:'Автовокзал',to:'ост. Сопоха'}],search_results_url:'https://bus.tutu.ru/example'}];
+  const matched=connectBuses(first,buses);
+  assert.equal(matched.length,1); assert.equal(matched[0].departure,buses[1].departure_at);
+  assert.equal(matched[0].buffer_minutes,135); assert.equal(matched[0].transport,'bus');
 });
 test('returns only sourced offer details and preserves partial outages', () => {
   const result = normalize({variants:[{transport:'railway',price:{amount:1914.62,currency:'RUB'},departure_at:'2026-12-24T20:10:00+03:00',arrival_at:'2026-12-25T10:02:00+03:00',legs:[{from:'Москва',to:'Петрозаводск'}],search_results_url:'https://www.tutu.ru/example'}],meta:{from:{name:'Москва'},to:{name:'Петрозаводск'},unavailable:[{mode:'avia',reason:'upstream'}]}});
