@@ -17,6 +17,12 @@ function normalize(data, requested) {
   if (requested && city(data.meta?.to?.name) !== city(requested.destination)) throw new Error('Уточни город назначения: найденный город не совпал с запросом.');
   return {from:data.meta?.from, to:data.meta?.to, unavailable:data.meta?.unavailable || [], geo:data.meta?.geo, offers:(data.variants || []).map(v=>({transport:v.transport, price:v.price, departure:v.departure_at, arrival:v.arrival_at, from:v.legs?.[0]?.from, to:v.legs?.[0]?.to, url:tagged(v.search_results_url), segments:v.segments_count})).filter(v=>v.url)};
 }
+async function searchVerified(search,args) {
+  for (let attempt=0; attempt<2; attempt++) {
+    try { return normalize(await search('search_multitransport',args),args); }
+    catch(e) { if (attempt===1) throw e; }
+  }
+}
 function connectLocal(first,trains,mode) {
   const arrival=Date.parse(first.arrival || '');
   if (!Number.isFinite(arrival)) return [];
@@ -36,8 +42,7 @@ async function handler(req,res) {
   if (req.method!=='POST') return res.status(405).json({error:'Используй поиск через форму.'});
   let args; try { args=validate(req.body); } catch(e) { return res.status(400).json({error:e.message}); }
   try {
-    const data=await mcp('search_multitransport',args);
-    const result=normalize(data,args);
+    const result=await searchVerified(mcp,args);
     if(['osi','kiv'].includes(req.body.place) && result.offers.length){
       const isTrain=req.body.place==='osi';
       const dates=[...new Set(result.offers.flatMap(o=>{const ms=Date.parse(o.arrival||'');if(!Number.isFinite(ms))return [];return [0,1].map(d=>new Date(ms+d*86400000).toLocaleDateString('en-CA',{timeZone:'Europe/Moscow'}));}))];
@@ -51,3 +56,5 @@ async function handler(req,res) {
   } catch(e) { if(e.message.startsWith('Уточни город')) return res.status(400).json({error:e.message}); return res.status(502).json({error:'Не удалось получить данные Туту. Попробуй ещё раз.'}); }
 }
 module.exports=handler; module.exports.validate=validate; module.exports.normalize=normalize; module.exports.connectTrains=connectTrains; module.exports.connectBuses=connectBuses;
+
+module.exports.searchVerified=searchVerified;

@@ -38,3 +38,23 @@ test('accepts a matching origin with a region qualifier', () => {
   const result=normalize({meta:{from:{name:'Москва'},to:{name:'Владивосток'}},variants:[]}, {origin:'Москва, Московская область',destination:'Владивосток'});
   assert.equal(result.from.name,'Москва');
 });
+
+test('retries an ambiguous response and only returns the matching cities', async () => {
+  const {searchVerified}=require('../api/route');
+  let calls=0;
+  const search=async()=> ++calls===1 ? {meta:{geo:{origin:{kind:'unresolved'}}},variants:[]} : {meta:{from:{name:'Москва'},to:{name:'Владивосток'}},variants:[]};
+  const result=await searchVerified(search,{origin:'Москва',destination:'Владивосток'});
+  assert.equal(result.from.name,'Москва');
+  assert.equal(calls,2);
+});
+test('never accepts a different city even after retry', async () => {
+  const {searchVerified}=require('../api/route'); let calls=0;
+  await assert.rejects(searchVerified(async()=>{calls++;return {meta:{from:{name:'Новый Уренгой'},to:{name:'Владивосток'}},variants:[]}}, {origin:'Москва',destination:'Владивосток'}), /город отправления/i);
+  assert.equal(calls,2);
+});
+
+test('retries once after a temporary search timeout', async () => {
+  const {searchVerified}=require('../api/route'); let calls=0;
+  const result=await searchVerified(async()=>{if(++calls===1)throw new Error('upstream');return {meta:{from:{name:'Москва'},to:{name:'Владивосток'}},variants:[]}}, {origin:'Москва',destination:'Владивосток'});
+  assert.equal(result.from.name,'Москва'); assert.equal(calls,2);
+});
