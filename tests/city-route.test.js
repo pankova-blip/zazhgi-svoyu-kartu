@@ -14,3 +14,13 @@ test('preserves actual movements and excludes geometry and missing routes',()=>{
  assert.equal(result.movements[0].name,'Аэропорт'); assert.equal(result.movements[0].routes[0],'автобус 107'); assert.equal(result.movements[1].comment,'пешком 500 м'); assert.equal(JSON.stringify(result).includes('geometry'),false);
  assert.equal(normalizeRoute([]),null);
 });
+test('route reaches lighthouse and return reverses points after visit',()=>{
+ const p=buildRequest({transport:'avia',arrival:'2026-12-25T18:00:00+10:00',to:'Владивосток VVO'});
+ assert.equal(p.target.point.lat,43.0730556);
+ const {buildReturnRequest}=require('../api/city-route');
+ const back=buildReturnRequest(p,3600,7200);
+ assert.deepEqual(back.source,p.target);assert.deepEqual(back.target,p.source);
+ assert.equal(back.start_time,p.start_time+10800);
+ assert.throws(()=>buildReturnRequest(p,NaN,3600));
+ assert.throws(()=>buildReturnRequest(p,3600,0));
+});
