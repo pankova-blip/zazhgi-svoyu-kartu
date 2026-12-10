@@ -3,6 +3,8 @@ const assert = require('node:assert/strict');
 const {validate, normalize, connectTrains, connectBuses} = require('../api/route.js');
 test('rejects unknown destinations and malformed dates', () => {
   assert.throws(() => validate({origin:'Москва', place:'other', date:'2026-12-24'}));
+  assert.throws(() => validate({origin:'Москва', place:'toString', date:'2026-12-24'}));
+  assert.throws(() => validate({origin:'Москва', place:'__proto__', date:'2026-12-24'}));
   assert.throws(() => validate({origin:'Москва', place:'kiv', date:'wrong'}));
 });
 test('matches a bus only after arrival and required transfer time', () => {
@@ -57,4 +59,10 @@ test('retries once after a temporary search timeout', async () => {
   const {searchVerified}=require('../api/route'); let calls=0;
   const result=await searchVerified(async()=>{if(++calls===1)throw new Error('upstream');return {meta:{from:{name:'Москва'},to:{name:'Владивосток'}},variants:[]}}, {origin:'Москва',destination:'Владивосток'});
   assert.equal(result.from.name,'Москва'); assert.equal(calls,2);
+});
+
+test('maps Irbenskiy lighthouse to Kaliningrad for trip search', () => {
+  const args=validate({origin:'Москва',place:'irb',date:'2026-12-24'});
+  assert.equal(args.destination,'Калининград');
+  assert.equal(args.origin,'Москва');
 });
