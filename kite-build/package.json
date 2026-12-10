@@ -1,0 +1,17 @@
+{
+  "name": "zazhgi-kite-migration",
+  "private": true,
+  "version": "0.0.1",
+  "scripts": {
+    "build": "NODE_PATH=\"$PWD/node_modules\" esbuild ../src/kite-planner.jsx --bundle --minify --outfile=../vendor/kite-planner.js"
+  },
+  "dependencies": {
+    "@tutu/kite": "6.50.2",
+    "@tutu/order-icons": "1.11.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

@@ -1,0 +1,55 @@
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import { flushSync } from 'react-dom';
+import { Button } from '@tutu/kite/Button';
+import { TextField } from '@tutu/kite/TextField';
+import { SelectField } from '@tutu/kite/SelectField';
+import { AssetsLink } from '@tutu/kite/AssetsLink';
+import { IconsLink } from '@tutu/order-icons';
+
+// The existing planner owns form submission and results; Kite progressively replaces controls.
+const form = document.querySelector('.planner-form');
+if (form) {
+  const oldInput = form.querySelector('input[name="origin"]');
+  const oldButton = form.querySelector('button[type="submit"]');
+  const nativePlace = form.querySelector('select[name="place"]');
+  if (oldInput && oldButton && nativePlace) {
+    const inputHost = document.createElement('div');
+    const buttonHost = document.createElement('div');
+    const selectHost = document.createElement('div');
+    inputHost.className = 'kite-origin';
+    buttonHost.className = 'kite-submit';
+    selectHost.className = 'kite-place';
+    oldInput.closest('label').replaceWith(inputHost);
+    oldButton.replaceWith(buttonHost);
+    const oldLabel = nativePlace.closest('label');
+    oldLabel.before(selectHost);
+    oldLabel.hidden = true;
+    oldLabel.style.display = 'none';
+    nativePlace.tabIndex = -1;
+    const items = Array.from(nativePlace.options, option => ({value: option.textContent, hiddenValue: option.value}));
+    function PlaceSelect() {
+      const [value, setValue] = React.useState(items.find(item => item.hiddenValue === nativePlace.value)?.value || '');
+      React.useEffect(() => {
+        const update = () => setValue(items.find(item => item.hiddenValue === nativePlace.value)?.value || '');
+        nativePlace.addEventListener('change', update);
+        document.addEventListener('plan-place', update);
+        return () => { nativePlace.removeEventListener('change', update); document.removeEventListener('plan-place', update); };
+      }, []);
+      return <SelectField label="Куда" value={value} items={items} onValueSelect={item => {
+        nativePlace.value = item.hiddenValue;
+        nativePlace.dispatchEvent(new Event('change', {bubbles: true}));
+      }} />;
+    }
+    flushSync(() => createRoot(inputHost).render(<><AssetsLink /><IconsLink /><TextField label="Откуда" name="origin" defaultValue="Москва" maxLength={80} required /></>));
+    flushSync(() => createRoot(selectHost).render(<PlaceSelect />));
+    flushSync(() => createRoot(buttonHost).render(<Button type="submit" color="primary" fullWidth>Найти поездку</Button>));
+  }
+}
+
+// A small Kite island lets the existing map keep its rendering and keyboard behaviour.
+window.mountWishButton = (host, active, onToggle) => {
+  const root = createRoot(host);
+  flushSync(() => root.render(<Button type="button" size={300} color="primary" aria-pressed={active} onClick={onToggle}>{active ? 'В планах ✓' : 'Хочу посетить'}</Button>));
+  return () => root.unmount();
+};
