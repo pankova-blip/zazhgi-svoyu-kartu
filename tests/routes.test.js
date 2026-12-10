@@ -66,3 +66,8 @@ test('maps Irbenskiy lighthouse to Kaliningrad for trip search', () => {
   assert.equal(args.destination,'Калининград');
   assert.equal(args.origin,'Москва');
 });
+
+test('maps Blue Lakes and Upper Bor to their gateway cities', () => {
+  assert.equal(validate({origin:'Москва',place:'blu',date:'2026-12-24'}).destination,'Казань');
+  assert.equal(validate({origin:'Москва',place:'bor',date:'2026-12-24'}).destination,'Тюмень');
+});

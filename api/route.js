@@ -1,4 +1,4 @@
-const places = {tok:'Владивосток', irb:'Калининград', osi:'Санкт-Петербург', kiv:'Петрозаводск'};
+const places = {tok:'Владивосток', irb:'Калининград', blu:'Казань', bor:'Тюмень', osi:'Санкт-Петербург', kiv:'Петрозаводск'};
 function validate(body) {
   if (!body || typeof body.origin !== 'string' || body.origin.trim().length < 2 || body.origin.length > 80 || !Object.hasOwn(places,body.place) || !/^\d{4}-\d{2}-\d{2}$/.test(body.date || '')) throw new Error('Проверь город отправления, место и дату.');
   const parsed = new Date(body.date + 'T00:00:00Z');
