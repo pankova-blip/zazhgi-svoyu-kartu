@@ -71,3 +71,8 @@ test('maps Blue Lakes and Upper Bor to their gateway cities', () => {
   assert.equal(validate({origin:'Москва',place:'blu',date:'2026-12-24'}).destination,'Казань');
   assert.equal(validate({origin:'Москва',place:'bor',date:'2026-12-24'}).destination,'Тюмень');
 });
+
+test('maps Altai, Kamchatka and Baikal places to verified gateway cities', () => {
+  const expected={kor:'Горно-Алтайск',tel:'Горно-Алтайск',par:'Петропавловск-Камчатский',nal:'Петропавловск-Камчатский',bai:'Улан-Удэ'};
+  for(const [place,destination] of Object.entries(expected)) assert.equal(validate({origin:'Москва',place,date:'2026-12-24'}).destination,destination);
+});
