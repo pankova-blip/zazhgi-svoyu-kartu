@@ -76,11 +76,11 @@ style.textContent+=`.atlas-point.is-wished{background:#7246dc;border-color:#ede4
 document.head.appendChild(style);
 const tabs=section.querySelector('.unified-tabs'), list=section.querySelector('.unified-list'),svg=section.querySelector('svg'),count=section.querySelector('.unified-count'),saved=section.querySelector('.unified-saved');
 let current='lighthouses', visited={},selectedPlace=null,detailMap=null,detailMarkers=null,view={x:0,y:0,w:600,h:245};const images={},photoPersisted={};let photoEpoch=0,photoWrites=Promise.resolve();const key='tutu-collections-v1',wishKey='tutu-wishlist-v1';let wished={},unmountWish=null;try{visited=JSON.parse(localStorage.getItem(key)||'{}')||{};wished=JSON.parse(localStorage.getItem(wishKey)||'{}')||{}}catch(e){visited={};wished={}}
-function persist(){try{localStorage.setItem(key,JSON.stringify(visited));localStorage.setItem(wishKey,JSON.stringify(wished))}catch(e){photoStatus.textContent='Браузер не разрешил сохранить отметки: они доступны только до обновления страницы.'}}
-const photoStatus=section.querySelector('.unified-side p');photoStatus.setAttribute('role','status');
+function persist(){try{localStorage.setItem(key,JSON.stringify(visited));localStorage.setItem(wishKey,JSON.stringify(wished))}catch(e){setWarning('marks','Браузер не разрешил сохранить отметки: они доступны только до обновления страницы.')}}
+const photoStatus=section.querySelector('.unified-side p');photoStatus.setAttribute('role','status');const initialPhotoStatus=photoStatus.textContent,warnings={};function setWarning(kind,message){warnings[kind]=message;photoStatus.textContent=Object.values(warnings).filter(Boolean).join(' ')||initialPhotoStatus}
 const photoStore=window.LocalPhotos||{load:()=>Promise.reject(new Error('Photo storage unavailable')),save:()=>Promise.reject(new Error('Photo storage unavailable')),clear:()=>Promise.reject(new Error('Photo storage unavailable'))};
-function photoFailure(){photoStatus.textContent='Не удалось сохранить или загрузить фото. Новое фото доступно только до обновления страницы; ранее сохранённое может остаться в браузере.';renderPassport()}
-function photoClearFailure(){photoStatus.textContent='Не удалось удалить сохранённые фото. Проверь настройки хранилища браузера и попробуй снова.';renderPassport()}
+function photoFailure(){setWarning('photo','Не удалось сохранить или загрузить фото. Новое фото доступно только до обновления страницы; ранее сохранённое может остаться в браузере.');renderPassport()}
+function photoClearFailure(){setWarning('delete','Не удалось удалить сохранённые фото. Проверь настройки хранилища браузера и попробуй снова.');renderPassport()}
 const startingEpoch=photoEpoch;photoStore.load().then(entries=>{if(photoEpoch!==startingEpoch)return;for(const entry of entries||[]){if(entry&&entry.id&&entry.file&&!images[entry.id]){images[entry.id]=URL.createObjectURL(entry.file);photoPersisted[entry.id]=true}}renderPassport()}).catch(photoFailure);
 const all=Object.values(data).flatMap(x=>x.items);const px=lon=>((lon<0?lon+360:lon)-19)*3.46, py=lat=>(83-lat)*5.05;
 function makeMap(){
