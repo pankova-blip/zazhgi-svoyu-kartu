@@ -53,3 +53,10 @@ window.mountWishButton = (host, active, onToggle) => {
   flushSync(() => root.render(<Button type="button" size={300} color="primary" aria-pressed={active} onClick={onToggle}>{active ? 'В планах ✓' : 'Хочу посетить'}</Button>));
   return () => root.unmount();
 };
+
+window.mountCollectionTabs = (host, items, selected, onSelect) => {
+  const root = createRoot(host);
+  flushSync(() => root.render(<>{items.map(item => <Button key={item.id} type="button" size={400} color={item.id === selected ? 'primary' : 'secondary'} aria-pressed={item.id === selected} onClick={() => onSelect(item.id)}>{item.title}</Button>)}</>));
+  return () => root.unmount();
+};
+document.dispatchEvent(new Event('kite-ready'));
