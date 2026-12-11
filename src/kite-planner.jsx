@@ -66,6 +66,12 @@ window.mountPostcardCaption = (host, value, onCaption) => {
   return () => root.unmount();
 };
 
+window.mountBackupActions = (host, onExport, onImport) => {
+  const root = createRoot(host);
+  flushSync(() => root.render(<><Button data-kite-backup="true" type="button" size={400} color="secondary" onClick={onExport}>Скачать копию</Button><Button data-kite-backup="true" type="button" size={400} color="secondary" onClick={onImport}>Открыть копию</Button></>));
+  return () => root.unmount();
+};
+
 window.mountCollectionTabs = (host, items, selected, onSelect) => {
   const root = createRoot(host);
   flushSync(() => root.render(<>{items.map(item => <Button key={item.id} type="button" size={400} color={item.id === selected ? 'primary' : 'secondary'} aria-pressed={item.id === selected} onClick={() => onSelect(item.id)}>{item.title}</Button>)}</>));

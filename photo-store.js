@@ -22,6 +22,7 @@
   window.LocalPhotos = {
     load: () => transact('readonly', store => store.getAll()),
     save: (id, file) => transact('readwrite', store => store.put({id, file}, id)),
+    addMany: entries => transact('readwrite', store => {for(const entry of entries)store.add({id:entry.id,file:entry.file},entry.id)}),
     clear: () => transact('readwrite', store => store.clear()),
   };
 })();
