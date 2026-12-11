@@ -18,30 +18,30 @@ function showCityRoute(card,offer,destination) {
   const label=el('label','Время у маяка '), select=el('select','');select.setAttribute('aria-label','Время у маяка');
   for(const [value,text] of [[30,'30 минут'],[60,'1 час'],[120,'2 часа']]){const option=el('option',text);option.value=value;select.append(option)}select.value='60';label.append(select);
   const button=el('button','Построить путь к маяку и обратно'); button.type='button';button.className='planner-city-button';
-  const result=el('div',''); result.setAttribute('aria-live','polite');
+  const result=el('div',''); result.setAttribute('aria-live','polite');let citySearch=null;select.addEventListener('change',()=>{if(citySearch){citySearch.abort();citySearch=null}button.disabled=false;result.replaceChildren()});
   const localTime=seconds=>new Intl.DateTimeFormat('ru-RU',{timeZone:'Asia/Vladivostok',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date(seconds*1000));
   function showLeg(title,route,start){
     result.append(el('strong',title),el('p',`Отправление ${localTime(start)}, прибытие около ${localTime(start+route.duration)} по времени Владивостока · в пути ${Math.ceil(route.duration/60)} мин с ожиданием.`));
     const list=el('ol','');for(const m of route.movements){if(m.type==='passage') list.append(el('li',`${m.name||'Остановка'}: ${m.routes.join(', ')||'общественный транспорт'}${m.waiting>60?' · ожидание около '+Math.ceil(m.waiting/60)+' мин':''}`));else if(m.comment && !m.comment.startsWith('Вы на месте')) list.append(el('li',`${m.name?m.name+': ':''}${m.comment}`));}result.append(list);
   }
-  button.addEventListener('click',async()=>{button.disabled=true;result.replaceChildren(el('p','Ищем маршруты в 2ГИС…'));
-    try {const response=await fetch('/api/city-route',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({transport:offer.transport,to:offer.to,arrival:offer.arrival,visit_minutes:Number(select.value)})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Маршрут временно недоступен.');result.replaceChildren();if(!data.route){result.append(el('p','2ГИС не нашёл путь к маяку на это время. Попробуй другое прибытие.'));return;}
+  button.addEventListener('click',async()=>{const search=new AbortController();citySearch=search;button.disabled=true;result.replaceChildren(el('p','Ищем маршруты в 2ГИС…'));
+    try {const response=await fetch('/api/city-route',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({transport:offer.transport,to:offer.to,arrival:offer.arrival,visit_minutes:Number(select.value)}),signal:search.signal});const data=await response.json();if(citySearch!==search)return;if(!response.ok)throw new Error(data.error||'Маршрут временно недоступен.');result.replaceChildren();if(!data.route){result.append(el('p','2ГИС не нашёл путь к маяку на это время. Попробуй другое прибытие.'));return;}
       result.append(el('p','Начало пути — через 1 час после прилёта. Это оценочный запас на выход из аэропорта.'));
       showLeg('2 · Аэропорт → Токаревский маяк',data.route,data.start_time);
       result.append(el('p',`У маяка запланировано ${data.visit_minutes} мин.`));
       if(data.return_route){
         showLeg('3 · Токаревский маяк → аэропорт',data.return_route,data.return_start_time);
         const flights=el('div','');flights.append(el('strong',`4 · Обратный рейс: Кневичи → ${destination}`),el('p','Ищем рейсы Туту с запасом не менее 2 часов до вылета…'));result.append(flights);
-        try{const response=await fetch('/api/return-flight',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({destination,airport_arrival:data.return_start_time+data.return_route.duration})});const f=await response.json();if(!response.ok)throw new Error(f.error||'Обратные рейсы временно недоступны.');flights.replaceChildren(el('strong',`4 · Обратный рейс: Кневичи → ${f.destination?.name||destination}`),el('p',`Поиск на ${f.dates.join(' и ')}. Между расчётным прибытием в аэропорт и вылетом — минимум 2 часа. Это запас до вылета, а не проверка окончания регистрации.`));
+        try{const response=await fetch('/api/return-flight',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({destination,airport_arrival:data.return_start_time+data.return_route.duration}),signal:search.signal});const f=await response.json();if(citySearch!==search)return;if(!response.ok)throw new Error(f.error||'Обратные рейсы временно недоступны.');flights.replaceChildren(el('strong',`4 · Обратный рейс: Кневичи → ${f.destination?.name||destination}`),el('p',`Поиск на ${f.dates.join(' и ')}. Между расчётным прибытием в аэропорт и вылетом — минимум 2 часа. Это запас до вылета, а не проверка окончания регистрации.`));
           if(f.unavailable)flights.append(el('p','Туту не ответил на поиск обратных рейсов. Попробуй позже.'));
           else if(!f.offers.length)flights.append(el('p','В полученных результатах подходящих рейсов не найдено.'));
           for(const flight of f.offers){const row=el('div','');row.className='planner-return-flight';row.append(el('strong',`${fmt(flight.departure)} → ${fmt(flight.arrival)}`),el('small',`${flight.from} → ${flight.to}${flight.flight_numbers.length?' · '+flight.flight_numbers.join(' / '):''} · участков: ${flight.segments??'не указано'}`),el('small',flight.price?.amount!=null?'от '+flight.price.amount+' '+flight.price.currency:'цена не указана'));for(const leg of flight.flight_legs||[])row.append(el('small',`${leg.number||'Рейс'}: ${leg.from||'пункт отправления'} → ${leg.to||'пункт прибытия'} · ${fmt(leg.departure)} → ${fmt(leg.arrival)}`));if(flight.self_transfer)row.append(el('small','Раздельные билеты: самостоятельная пересадка не защищена единой бронью; может потребоваться получить и повторно сдать багаж. Проверь условия и запас времени.')); const link=el('a','Открыть результаты на Туту ↗');link.href=flight.url;link.target='_blank';link.rel='noopener';row.append(link);flights.append(row)}
           if(f.partial)flights.append(el('p','Поиск получен не полностью: другие варианты могут быть доступны на Туту.'));flights.append(el('p','Цена и наличие могут измениться. Ссылки открывают общий список рейсов, а не выбранный билет.'));
-        }catch(e){flights.replaceChildren(el('p',e.message||'Обратные рейсы временно недоступны.'))}
+        }catch(e){if(citySearch===search&&e.name!=='AbortError')flights.replaceChildren(el('p',e.message||'Обратные рейсы временно недоступны.'))}
       }
       else result.append(el('p',data.return_unavailable?'2ГИС не ответил на запрос обратного пути. Попробуй позже.':'2ГИС не нашёл обратный путь на выбранное время.'));
       result.append(el('p','Маршрут включает проход по косе: проверь приливы, воду, погоду и доступность прохода в обе стороны. Проверь время окончания регистрации у авиакомпании и оставь дополнительный запас. Источник городского маршрута: 2ГИС.'));
-    } catch(e){result.replaceChildren(el('p',e.message||'Маршрут временно недоступен.'))}finally{button.disabled=false}
+    } catch(e){if(citySearch===search&&e.name!=='AbortError')result.replaceChildren(el('p',e.message||'Маршрут временно недоступен.'))}finally{if(citySearch===search){citySearch=null;button.disabled=false}}
   });card.append(label,button,result);
 }
 function showConnections(card, offer) {
