@@ -60,6 +60,12 @@ window.mountVisitButton = (host, visited, onVisit) => {
   return () => root.unmount();
 };
 
+window.mountPostcardCaption = (host, value, onCaption) => {
+  const root = createRoot(host);
+  flushSync(() => root.render(<TextField label="Подпись к открытке" placeholder="Например: море и я" defaultValue={value} maxLength={60} onChange={event => onCaption(event.target.value)} />));
+  return () => root.unmount();
+};
+
 window.mountCollectionTabs = (host, items, selected, onSelect) => {
   const root = createRoot(host);
   flushSync(() => root.render(<>{items.map(item => <Button key={item.id} type="button" size={400} color={item.id === selected ? 'primary' : 'secondary'} aria-pressed={item.id === selected} onClick={() => onSelect(item.id)}>{item.title}</Button>)}</>));
