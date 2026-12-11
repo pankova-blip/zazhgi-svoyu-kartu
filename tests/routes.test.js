@@ -76,3 +76,10 @@ test('maps Altai, Kamchatka and Baikal places to verified gateway cities', () =>
   const expected={kor:'Горно-Алтайск',tel:'Горно-Алтайск',par:'Петропавловск-Камчатский',nal:'Петропавловск-Камчатский',bai:'Улан-Удэ'};
   for(const [place,destination] of Object.entries(expected)) assert.equal(validate({origin:'Москва',place,date:'2026-12-24'}).destination,destination);
 });
+
+test('preserves sourced flight segments and separate-ticket warning for outbound offers', () => {
+  const result=normalize({variants:[{transport:'avia',is_multi_pnr:true,segments_count:2,search_results_url:'https://avia.tutu.ru/example',legs:[{from:'Москва',to:'Владивосток',segments:[{voyage_no:'U6-261',from:'Москва',to:'Екатеринбург',departure_at:'2026-12-24T10:00:00+03:00',arrival_at:'2026-12-24T14:30:00+05:00'},{voyage_no:'U6-571',from:'Екатеринбург',to:'Владивосток',departure_at:'2026-12-24T19:10:00+05:00',arrival_at:'2026-12-25T07:15:00+10:00'}]}]}],meta:{}});
+  assert.equal(result.offers[0].self_transfer,true);
+  assert.deepEqual(result.offers[0].flight_legs.map(x=>[x.number,x.from,x.to]),[['U6-261','Москва','Екатеринбург'],['U6-571','Екатеринбург','Владивосток']]);
+  assert.equal(result.offers[0].flight_legs[1].departure,'2026-12-24T19:10:00+05:00');
+});

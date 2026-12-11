@@ -15,7 +15,7 @@ function normalize(data, requested) {
   const city = value => String(value || '').split(',')[0].trim().toLocaleLowerCase('ru-RU').replaceAll('ё','е').replace(/\s+/g,' ');
   if (requested && (!city(data.meta?.from?.name) || city(data.meta.from.name) !== city(requested.origin))) throw new Error('Уточни город отправления: найденный город не совпал с запросом.');
   if (requested && city(data.meta?.to?.name) !== city(requested.destination)) throw new Error('Уточни город назначения: найденный город не совпал с запросом.');
-  return {from:data.meta?.from, to:data.meta?.to, unavailable:data.meta?.unavailable || [], geo:data.meta?.geo, offers:(data.variants || []).map(v=>({transport:v.transport, price:v.price, departure:v.departure_at, arrival:v.arrival_at, from:v.legs?.[0]?.from, to:v.legs?.[0]?.to, url:tagged(v.search_results_url), segments:v.segments_count})).filter(v=>v.url)};
+  return {from:data.meta?.from, to:data.meta?.to, unavailable:data.meta?.unavailable || [], geo:data.meta?.geo, offers:(data.variants || []).map(v=>({transport:v.transport, price:v.price, departure:v.departure_at, arrival:v.arrival_at, from:v.legs?.[0]?.from, to:v.legs?.[0]?.to, url:tagged(v.search_results_url), segments:v.segments_count, self_transfer:v.is_multi_pnr===true, flight_legs:v.transport==='avia'?(v.legs?.[0]?.segments||[]).map(s=>({number:s.voyage_no,from:s.from,to:s.to,departure:s.departure_at,arrival:s.arrival_at})):[]})).filter(v=>v.url)};
 }
 async function searchVerified(search,args) {
   for (let attempt=0; attempt<2; attempt++) {
